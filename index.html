@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" id="htmlTag">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>רשימת קניות</title>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      padding: 20px;
+      max-width: 500px;
+      margin: auto;
+      background: linear-gradient(135deg, #ffd1dc 0%, #e8dff5 100%);
+      min-height: 100vh;
+    }
+    
+    .card {
+      background: #ffffff;
+      padding: 25px;
+      border-radius: 24px;
+      box-shadow: 0 10px 25px rgba(230, 160, 180, 0.3);
+      border: 3px solid #fff;
+      position: relative;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .lang-select {
+      background: #fff0f3;
+      border: 1px solid #ffccd5;
+      color: #ff6b8b;
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 0.85em;
+      cursor: pointer;
+      font-weight: bold;
+      outline: none;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      background: #fff0f3;
+      color: #ff85a2;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active {
+      background: #ff85a2;
+      color: white;
+    }
+
+    h2 {
+      text-align: center;
+      color: #ff6b8b;
+      margin: 0;
+      font-size: 1.6em;
+    }
+
+    .form-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .quick-tags-container {
+      margin-bottom: 15px;
+    }
+
+    .quick-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 5px;
+      white-space: nowrap;
+    }
+
+    .quick-tags::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .quick-tags::-webkit-scrollbar-thumb {
+      background: #ffccd5;
+      border-radius: 10px;
+    }
+
+    .more-tags {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 8px;
+      background: #fff0f3;
+      border-radius: 12px;
+      border: 1px dashed #ffccd5;
+    }
+
+    .more-tags.open {
+      display: flex;
+    }
+
+    .tag-btn {
+      background: #fff0f3;
+      border: 1px solid #ffccd5;
+      color: #ff6b8b;
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-size: 0.8em;
+      cursor: pointer;
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+
+    .btn-more {
+      background: #ff85a2;
+      color: white;
+      border: none;
+    }
+
+    input[type="text"], input[type="number"], select {
+      padding: 12px;
+      border: 2px solid #ffe1e8;
+      border-radius: 12px;
+      font-size: 14px;
+      outline: none;
+      background-color: #fff9fa;
+      color: #555;
+    }
+
+    #itemName { flex: 2; min-width: 120px; }
+    #itemPrice { flex: 1; min-width: 70px; }
+    #itemCategory { flex: 1.5; min-width: 120px; }
+    #searchInput, #historySearchInput { width: 100%; margin-bottom: 15px; box-sizing: border-box; }
+
+    .btn-add {
+      padding: 12px 18px;
+      background-color: #ff85a2;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 10px 0;
+      background: #fff9fa;
+      padding: 12px;
+      border-radius: 14px;
+      border-right: 6px solid #ff85a2;
+    }
+
+    .done {
+      text-decoration: line-through;
+      color: #b5b5b5;
+      background: #f5f5f5;
+    }
+
+    .qty-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-right: 6px;
+      margin-left: 6px;
+    }
+
+    .btn-qty {
+      background: #ffe1e8;
+      border: none;
+      border-radius: 6px;
+      width: 22px;
+      height: 22px;
+      cursor: pointer;
+      font-weight: bold;
+      color: #ff6b8b;
+    }
+
+    .actions { display: flex; gap: 6px; }
+    .btn-action { border: none; border-radius: 8px; padding: 5px 8px; cursor: pointer; }
+    .btn-delete { background-color: #ffe5e5; color: #ff4d4d; }
+    .btn-edit { background-color: #fff3d6; color: #ffa000; }
+
+    .total-box {
+      background: linear-gradient(135deg, #ff85a2 0%, #b5838d 100%);
+      color: white;
+      padding: 15px;
+      border-radius: 16px;
+      margin-top: 20px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.1em;
+    }
+
+    .history-card {
+      background: #fff9fa;
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      border: 1px solid #ffe1e8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .history-info {
+      cursor: pointer;
+      flex-grow: 1;
+    }
+
+    .history-title {
+      font-size: 1.1em;
+      color: #ff6b8b;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* עיצוב החלון הקופץ למוצרים מההיסטוריה */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.4);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      padding: 20px;
+      border-radius: 20px;
+      max-width: 400px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+      border: 3px solid #ffccd5;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #fff0f3;
+      padding-bottom: 10px;
+      margin-bottom: 15px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      color: #ff6b8b;
+    }
+
+    .btn-close {
+      background: #ffe1e8;
+      border: none;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      cursor: pointer;
+      color: #ff6b8b;
+      font-weight: bold;
+    }
+
+    .view-item {
+      padding: 8px 12px;
+      background: #fff9fa;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      border-right: 4px solid #ff85a2;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="top-bar">
+      <!-- תפריט לבחירת שפה -->
+      <select class="lang-select" id="langSelect" onchange="changeLanguage(this.value)">
+        <option value="he">🌐 עברית</option>
+        <option value="en">🌐 English</option>
+        <option value="es">🌐 Español</option>
+        <option value="fr">🌐 Français</option>
+        <option value="fa">🌐 فارسی</option>
+      </select>
+      <h2 id="mainTitle">🎀 רשימת הקניות 🎀</h2>
+    </div>
+
+    <!-- כפתורי מעבר בין עמודים -->
+    <div class="nav-tabs">
+      <button class="tab-btn active" id="tabCart" onclick="switchPage('cartPage')">🛒 עגלת קניות</button>
+      <button class="tab-btn" id="tabHistory" onclick="switchPage('historyPage')">📜 היסטוריה</button>
+    </div>
+
+    <!-- עמוד 1: עגלת קניות -->
+    <div id="cartPage" class="page active">
+      <div class="form-group">
+        <input type="text" id="itemName" placeholder="מה קונים?">
+        <input type="number" id="itemPrice" placeholder="מחיר ₪" min="0">
+        <select id="itemCategory"></select>
+        <button class="btn-add" id="addBtn" onclick="addItem()">הוסף ✨</button>
+      </div>
+
+      <!-- כפתורי הוספה מהירה בשורה אחת + כפתור עוד -->
+      <div class="quick-tags-container">
+        <div class="quick-tags">
+          <button class="tag-btn" onclick="addQuick('🥛 חלב', 7, '🥛 מוצרי חלב')">+ 🥛 חלב</button>
+          <button class="tag-btn" onclick="addQuick('🍞 לחם', 10, '🍞 מאפים')">+ 🍞 לחם</button>
+          <button class="tag-btn" onclick="addQuick('🥚 ביצים', 15, '🥛 מוצרי חלב')">+ 🥚 ביצים</button>
+          <button class="tag-btn btn-more" onclick="toggleMoreTags()" id="moreBtn">➕ עוד...</button>
+        </div>
+        
+        <!-- התפריט المורחב של שאר הדברים הנפוצים -->
+        <div class="more-tags" id="moreTagsBox">
+          <button class="tag-btn" onclick="addQuick('🧀 גבינה צהובה', 18, '🥛 מוצרי חלב')">+ 🧀 גבינה צהובה</button>
+          <button class="tag-btn" onclick="addQuick('🍅 עגבניות', 8, '🥦 ירקות ופירות')">+ 🍅 עגבניות</button>
+          <button class="tag-btn" onclick="addQuick('🥒 מלפפונים', 7, '🥦 ירקות ופירות')">+ 🥒 מלפפונים</button>
+          <button class="tag-btn" onclick="addQuick('💧 מים', 12, '🥤 משקאות')">+ 💧 מים</button>
+          <button class="tag-btn" onclick="addQuick('☕ קפה', 20, '🏠 דברים לבית')">+ ☕ קפה</button>
+          <button class="tag-btn" onclick="addQuick('🍫 שוקולד', 9, '🍫 חטיפים ומתוקים')">+ 🍫 שוקולד</button>
+          <button class="tag-btn" onclick="addQuick('🧻 נייר טואלט', 30, '🧹 מוצרי ניקיון')">+ 🧻 נייר טואלט</button>
+        </div>
+      </div>
+
+      <!-- חיפוש בלבד -->
+      <input type="text" id="searchInput" placeholder="🔍 חפש מוצר ברשימה..." oninput="renderList()">
+
+      <div id="shoppingList"></div>
+
+      <div class="total-box">
+        <span id="totalText"><b>סה"כ לתשלום:</b></span>
+        <span id="totalPriceDisplay">0 ₪</span>
+      </div>
+      <br>
+      <button class="tab-btn" style="width: 100%; background: #ff6b8b; color: white;" id="finishBtn" onclick="finishShopping()">✅ סיים קנייה ושמור בהיסטוריה</button>
+    </div>
+
+    <!-- עמוד 2: היסטוריה -->
+    <div id="historyPage" class="page">
+      <!-- חיפוש בהיסטוריה -->
+      <input type="text" id="historySearchInput" placeholder="🔍 חפש בהיסטוריה..." oninput="renderHistory()">
+      <div id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- חלון קופץ להצגת מוצרים מההיסטוריה בלבד -->
+  <div class="modal-overlay" id="historyModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">מוצרים בקנייה</h3>
+        <button class="btn-close" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modalItemsList"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentLang = 'he';
+    let items = JSON.parse(localStorage.getItem('myList')) || [];
+    let history = JSON.parse(localStorage.getItem('myHistory')) || [];
+
+    const categories = {
+      he: ["🥛 מוצרי חלב", "🥦 ירקות ופירות", "🍞 מאפים", "🥩 בשר ודגים", "🥫 שימורים", "🍫 חטיפים ומתוקים", "🥤 משקאות", "❄️ קפואים", "🏠 דברים לבית", "🧹 מוצרי ניקיון"],
+      en: ["🥛 Dairy", "🥦 Produce", "🍞 Bakery", "🥩 Meat & Fish", "🥫 Canned Goods", "🍫 Snacks", "🥤 Beverages", "❄️ Frozen", "🏠 Household", "🧹 Cleaning Supplies"],
+      es: ["🥛 Lácteos", "🥦 Frutas y Verduras", "🍞 Panadería", "🥩 Carne y Pescado", "🥫 Enlatados", "🍫 Dulces", "🥤 Bebidas", "❄️ Congelados", "🏠 Hogar", "🧹 Limpieza"],
+      fr: ["🥛 Produits laitiers", "🥦 Fruits et Légumes", "🍞 Boulangerie", "🥩 Viande et Poisson", "🥫 Conserves", "🍫 Snacks", "🥤 Boissons", "❄️ Surgelés", "🏠 Maison", "🧹 Nettoyage"],
+      fa: ["🥛 لبنیات", "🥦 میوه و سبزیجات", "🍞 نانوایی", "🥩 گوشت و ماهی", "🥫 کنسرو", "🍫 تنقلات", "🥤 نوشیدنی‌ها", "❄️ منجمد", "🏠 لوازم خانه", "🧹 مواد شوینده"]
+    };
+
+    const translations = {
+      he: {
+        title: "🎀 רשימת הקניות 🎀",
+        tabCart: "🛒 עגלת קניות",
+        tabHistory: "📜 היסטוריה",
+        placeItem: "מה קונים?",
+        placePrice: "מחיר ₪",
+        placeSearch: "🔍 חפש מוצר ברשימה...",
+        placeHistorySearch: "🔍 חפש בהיסטוריה...",
+        promptHistoryTitle: "תן שם לקנייה הזו (למשל: קניות לשבת):",
+        promptEditHistoryTitle: "ערוך את שם הקנייה:",
+        defaultTitle: "קנייה ללא שם",
+        addBtn: "הוסף ✨",
+        moreBtn: "➕ עוד...",
+        totalText: "סה\"כ לתשלום:",
+        finishBtn: "✅ סיים קנייה ושמור בהיסטוריה",
+        emptyHistory: "אין עדיין קניות בהיסטוריה",
+        msgSaved: "הקנייה נשמרה בהיסטוריה!",
+        currency: "₪",
+        dir: "rtl"
+      },
+      en: {
+        title: "🎀 Shopping List 🎀",
+        tabCart: "🛒 Shopping Cart",
+        tabHistory: "📜 History",
+        placeItem: "What to buy?",
+        placePrice: "Price $",
+        placeSearch: "🔍 Search in list...",
+        placeHistorySearch: "🔍 Search history...",
+        promptHistoryTitle: "Give a title to this purchase (e.g., Weekend Shopping):",
+        promptEditHistoryTitle: "Edit purchase title:",
+        defaultTitle: "Untitled Purchase",
+        addBtn: "Add ✨",
+        moreBtn: "➕ More...",
+        totalText: "Total Amount:",
+        finishBtn: "✅ Save to History",
+        emptyHistory: "No history yet",
+        msgSaved: "Saved to history!",
+        currency: "$",
+        dir: "ltr"
+      },
+      es: {
+        title: "🎀 Lista de Compras 🎀",
+        tabCart: "🛒 Carrito",
+        tabHistory: "📜 Historial",
+        placeItem: "¿Qué comprar?",
+        placePrice: "Precio €",
+        placeSearch: "🔍 Buscar...",
+        placeHistorySearch: "🔍 Buscar en historial...",
+        promptHistoryTitle: "Título de la compra:",
+        promptEditHistoryTitle: "Editar título:",
+        defaultTitle: "Compra sin título",
+        addBtn: "Añadir ✨",
+        moreBtn: "➕ Más...",
+        totalText: "Total:",
+        finishBtn: "✅ Guardar en historial",
+        emptyHistory: "No hay historial aún",
+        msgSaved: "¡Guardado en el historial!",
+        currency: "€",
+        dir: "ltr"
+      },
+      fr: {
+        title: "🎀 Liste de Courses 🎀",
+        tabCart: "🛒 Panier",
+        tabHistory: "📜 Historique",
+        placeItem: "Quoi acheter ?",
+        placePrice: "Prix €",
+        placeSearch: "🔍 Rechercher...",
+        placeHistorySearch: "🔍 Rechercher dans l'historique...",
+        promptHistoryTitle: "Titre de votre achat :",
+        promptEditHistoryTitle: "Modifier le titre :",
+        defaultTitle: "Achat sans titre",
+        addBtn: "Ajouter ✨",
+        moreBtn: "➕ Plus...",
+        totalText: "Total :",
+        finishBtn: "✅ Enregistrer",
+        emptyHistory: "Aucun historique",
+        msgSaved: "Enregistré dans l'historique !",
+        currency: "€",
+        dir: "ltr"
+      },
+      fa: {
+        title: "🎀 لیست خرید 🎀",
+        tabCart: "🛒 سبد خرید",
+        tabHistory: "📜 تاریخچه",
+        placeItem: "چه چیزی می‌خرید؟",
+        placePrice: "قیمت",
+        placeSearch: "🔍 جستجو...",
+        placeHistorySearch: "🔍 جستجو در تاریخچه...",
+        promptHistoryTitle: "عنوان خرید را وارد کنید:",
+        promptEditHistoryTitle: "ویرایش عنوان:",
+        defaultTitle: "خرید بدون عنوان",
+        addBtn: "افزودن ✨",
+        moreBtn: "➕ بیشتر...",
+        totalText: "مجموع:",
+        finishBtn: "✅ ذخیره در تاریخچه",
+        emptyHistory: "هنوز تاریخچه‌ای وجود ندارد",
+        msgSaved: "در تاریخچه ذخیره شد!",
+        currency: "تومان",
+        dir: "rtl"
+      }
+    };
+
+    function updateCategoryOptions() {
+      const select = document.getElementById('itemCategory');
+      select.innerHTML = '';
+      categories[currentLang].forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.innerText = cat;
+        select.appendChild(opt);
+      });
+    }
+
+    function toggleMoreTags() {
+      const box = document.getElementById('moreTagsBox');
+      box.classList.toggle('open');
+    }
+
+    function switchPage(pageId) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      
+      document.getElementById(pageId).classList.add('active');
+      if(pageId === 'cartPage') document.getElementById('tabCart').classList.add('active');
+      if(pageId === 'historyPage') {
+        document.getElementById('tabHistory').classList.add('active');
+        renderHistory();
+      }
+    }
+
+    function changeLanguage(lang) {
+      currentLang = lang;
+      const t = translations[currentLang];
+
+      document.getElementById('htmlTag').dir = t.dir;
+      document.getElementById('mainTitle').innerText = t.title;
+      document.getElementById('tabCart').innerText = t.tabCart;
+      document.getElementById('tabHistory').innerText = t.tabHistory;
+      document.getElementById('itemName').placeholder = t.placeItem;
+      document.getElementById('itemPrice').placeholder = t.placePrice;
+      document.getElementById('searchInput').placeholder = t.placeSearch;
+      document.getElementById('historySearchInput').placeholder = t.placeHistorySearch;
+      document.getElementById('addBtn').innerText = t.addBtn;
+      document.getElementById('moreBtn').innerText = t.moreBtn;
+      document.getElementById('totalText').innerHTML = `<b>${t.totalText}</b>`;
+      document.getElementById('finishBtn').innerText = t.finishBtn;
+
+      updateCategoryOptions();
+      renderList();
+      renderHistory();
+    }
+
+    function renderList() {
+      const listDiv = document.getElementById('shoppingList');
+      listDiv.innerHTML = '';
+      let totalPrice = 0;
+      const curr = translations[currentLang].currency;
+      const searchQuery = document.getElementById('searchInput').value.toLowerCase();
+
+      items.forEach((item, index) => {
+        if (!item.quantity) item.quantity = 1;
+
+        if (item.name.toLowerCase().includes(searchQuery)) {
+          totalPrice += Number(item.price || 0) * item.quantity;
+          listDiv.innerHTML += `
+            <div class="item ${item.checked ? 'done' : ''}">
+              <span>
+                <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleItem(${index})">
+                <b>${item.name}</b> <small>(${item.category})</small>
+                <div class="qty-controls">
+                  <button class="btn-qty" onclick="changeQty(${index}, -1)">-</button>
+                  <b>${item.quantity}</b>
+                  <button class="btn-qty" onclick="changeQty(${index}, 1)">+</button>
+                </div>
+                - <b>${item.price * item.quantity} ${curr}</b>
+              </span>
+              <div class="actions">
+                <button class="btn-action btn-edit" onclick="editItem(${index})">✏️</button>
+                <button class="btn-action btn-delete" onclick="deleteItem(${index})">🗑️</button>
+              </div>
+            </div>`;
+        }
+      });
+
+      document.getElementById('totalPriceDisplay').innerText = `${totalPrice} ${curr}`;
+      localStorage.setItem('myList', JSON.stringify(items));
+    }
+
+    function addItem() {
+      const name = document.getElementById('itemName').value;
+      const price = document.getElementById('itemPrice').value || 0;
+      const category = document.getElementById('itemCategory').value;
+      if (!name) return;
+
+      items.push({ name, price: parseFloat(price), category, quantity: 1, checked: false });
+      document.getElementById('itemName').value = '';
+      document.getElementById('itemPrice').value = '';
+      renderList();
+    }
+
+    function addQuick(name, price, category) {
+      items.push({ name, price, category, quantity: 1, checked: false });
+      renderList();
+    }
+
+    function changeQty(index, change) {
+      items[index].quantity = (items[index].quantity || 1) + change;
+      if (items[index].quantity < 1) items[index].quantity = 1;
+      renderList();
+    }
+
+    function toggleItem(index) {
+      items[index].checked = !items[index].checked;
+      renderList();
+    }
+
+    function deleteItem(index) {
+      items.splice(index, 1);
+      renderList();
+    }
+
+    function editItem(index) {
+      const newName = prompt('ערוך שם מוצר:', items[index].name);
+      const newPrice = prompt('ערוך מחיר:', items[index].price);
+      if (newName !== null) items[index].name = newName;
+      if (newPrice !== null) items[index].price = parseFloat(newPrice) || 0;
+      renderList();
+    }
+
+    function finishShopping() {
+      if (items.length === 0) return;
+
+      const t = translations[currentLang];
+      let title = prompt(t.promptHistoryTitle);
+      if (!title || title.trim() === '') {
+        title = t.defaultTitle;
+      }
+
+      const date = new Date().toLocaleString();
+      const total = items.reduce((sum, item) => sum + (Number(item.price || 0) * (item.quantity || 1)), 0);
+      const curr = t.currency;
+
+      // שמירת כל פריטי הקנייה ברשומה של ההיסטוריה
+      history.push({ 
+        title: title.trim(), 
+        date, 
+        total, 
+        count: items.length, 
+        currency: curr,
+        savedItems: [...items]
+      });
+      localStorage.setItem('myHistory', JSON.stringify(history));
+
+      items = [];
+      renderList();
+      confetti({ particleCount: 100, spread: 70 });
+      alert(t.msgSaved);
+    }
+
+    function renderHistory() {
+      const historyDiv = document.getElementById('historyList');
+      historyDiv.innerHTML = '';
+
+      const searchQuery = document.getElementById('historySearchInput').value.toLowerCase();
+
+      if (history.length === 0) {
+        historyDiv.innerHTML = `<p style="text-align:center; color:#888;">${translations[currentLang].emptyHistory}</p>`;
+        return;
+      }
+
+      let hasResults = false;
+
+      history.forEach((entry, index) => {
+        const titleMatch = (entry.title || '').toLowerCase().includes(searchQuery);
+        const dateMatch = entry.date.toLowerCase().includes(searchQuery);
+
+        if (titleMatch || dateMatch) {
+          hasResults = true;
+          historyDiv.innerHTML += `
+            <div class="history-card">
+              <div class="history-info" onclick="viewHistoryItems(${index})">
+                <b class="history-title">🏷️ ${entry.title || translations[currentLang].defaultTitle}</b>
+                <small style="color: #888;">📅 ${entry.date}</small><br>
+                <span><b>${entry.count} פריטים</b> - סה"כ: <b>${entry.total} ${entry.currency || '₪'}</b></span>
+              </div>
+              <div class="actions">
+                <button class="btn-action btn-edit" onclick="editHistoryTitle(${index})">✏️</button>
+                <button class="btn-action btn-delete" onclick="deleteHistoryItem(${index})">🗑️</button>
+              </div>
+            </div>`;
+        }
+      });
+
+      if (!hasResults) {
+        historyDiv.innerHTML = `<p style="text-align:center; color:#888;">${translations[currentLang].emptyHistory}</p>`;
+      }
+    }
+
+    function viewHistoryItems(index) {
+      const entry = history[index];
+      const modal = document.getElementById('historyModal');
+      const title = document.getElementById('modalTitle');
+      const list = document.getElementById('modalItemsList');
+
+      title.innerText = entry.title || translations[currentLang].defaultTitle;
+      list.innerHTML = '';
+
+      if (entry.savedItems && entry.savedItems.length > 0) {
+        entry.savedItems.forEach(item => {
+          list.innerHTML += `
+            <div class="view-item">
+              <span><b>${item.name}</b> (x${item.quantity || 1})</span>
+              <span><b>${(item.price || 0) * (item.quantity || 1)} ${entry.currency || '₪'}</b></span>
+            </div>`;
+        });
+      } else {
+        list.innerHTML = `<p style="text-align:center; color:#888;">אין פירוט מוצרים שמור לקנייה זו</p>`;
+      }
+
+      modal.classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('historyModal').classList.remove('active');
+    }
+
+    function editHistoryTitle(index) {
+      const t = translations[currentLang];
+      const newTitle = prompt(t.promptEditHistoryTitle, history[index].title || '');
+      if (newTitle !== null && newTitle.trim() !== '') {
+        history[index].title = newTitle.trim();
+        localStorage.setItem('myHistory', JSON.stringify(history));
+        renderHistory();
+      }
+    }
+
+    function deleteHistoryItem(index) {
+      history.splice(index, 1);
+      localStorage.setItem('myHistory', JSON.stringify(history));
+      renderHistory();
+    }
+
+    updateCategoryOptions();
+    renderList();
+  </script>
+</body>
+</html>
